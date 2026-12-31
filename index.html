@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>NEON DODGE 3D | Abyssal Silksong Edition</title>
+  <meta name="description" content="A fast-paced 3D neon starfighter arcade game. Master perfect parries, pogo-vaults, phase dashes, weapon arts, and multi-phase dreadnought boss battles.">
+  <meta name="theme-color" content="#050712">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NEON DODGE 3D — Abyssal Silksong Edition">
+  <meta property="og:description" content="Dodge the void. Parry the impossible. Break the dreadnought.">
+  <meta name="twitter:card" content="summary_large_image">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container"></div>
+  <div id="fx-overlay"></div>
+  <div id="callout-layer"></div>
+
+  <!-- In-Game HUD -->
+  <div id="hud">
+    <div>
+      <div class="hud-top">
+        <div class="hud-card">
+          <div class="score-block">
+            <div class="score-main" id="hud-score">0</div>
+            <div class="combo-badge" id="hud-combo">x1</div>
+          </div>
+          <div class="masks-row" id="hud-masks" title="Hull Masks (Restore via H Bind)"></div>
+          <div class="sub-stats">
+            <span>BEST <strong id="hud-best">0</strong></span>
+            <span>SHARDS <strong id="hud-shards">0</strong></span>
+            <span>KILLS <strong id="hud-kills">0</strong></span>
+            <span>PARRY <strong id="hud-parries">0</strong></span>
+          </div>
+        </div>
+
+        <div class="hud-card hud-center">
+          <div class="level-pill">
+            <span id="hud-level">SECTOR 1</span>
+            <div class="level-bar-wrap">
+              <div class="level-bar-fill" id="hud-level-bar"></div>
+            </div>
+          </div>
+          <div class="biome-tag" id="hud-biome">NEON METROPOLIS</div>
+          <div class="active-powers">
+            <div class="power-chip shield" id="chip-shield">SHIELD ON</div>
+            <div class="power-chip slow" id="chip-slow">SLOW 5.0s</div>
+            <div class="power-chip magnet" id="chip-magnet">MAGNET 8.0s</div>
+            <div class="power-chip overdrive" id="chip-overdrive">OVERDRIVE 8.0s</div>
+          </div>
+          <div class="mission-pill" id="hud-mission">BOUNTY: Collect 15 Shards <strong>0/15</strong></div>
+        </div>
+
+        <div class="hud-actions">
+          <button class="icon-btn" id="btn-autofire" title="Toggle Auto-Fire (R)">AUTO-FIRE: OFF</button>
+          <button class="icon-btn" id="btn-cam" title="Switch Camera (C)">CAM: CHASE</button>
+          <button class="icon-btn" id="btn-music" title="Toggle Synth Music (M)">MUSIC</button>
+          <button class="icon-btn" id="btn-sfx" title="Toggle Sound Effects">SFX</button>
+          <button class="icon-btn" id="btn-pause" title="Pause (P / Esc)">PAUSE</button>
+        </div>
+      </div>
+
+      <div id="boss-bar-wrap">
+        <div class="boss-header">
+          <span id="boss-name">⚠ CYBER-LEVIATHAN WARSHIP MK-I</span>
+          <span id="boss-phase">PHASE 1</span>
+          <span id="boss-hp-text">100%</span>
+        </div>
+        <div class="boss-hp-bg"><div class="boss-hp-fill" id="boss-hp-fill"></div></div>
+        <div class="boss-stagger-bg"><div class="boss-stagger-fill" id="boss-stagger-fill"></div></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="hud-bottom">
+        <div class="hud-card meter-panel">
+          <div class="meter-row">
+            <span>VELOCITY</span>
+            <strong id="hud-speed">240 KM/H</strong>
+          </div>
+          <div class="meter-row">
+            <span>SILK SPOOL</span>
+            <strong id="hud-silk-label">0 / 100</strong>
+          </div>
+          <div class="bar-bg"><div class="silk-bar-fill" id="hud-silk-bar"></div></div>
+
+          <div class="meter-row" style="margin-top:2px;">
+            <span>PHASE DASH</span>
+            <strong id="hud-dash-label">READY</strong>
+          </div>
+          <div class="bar-bg"><div class="dash-bar-fill ready" id="hud-dash-bar"></div></div>
+
+          <div class="meter-row" style="margin-top:2px;">
+            <span>OVERDRIVE</span>
+            <strong id="hud-od-label">0%</strong>
+          </div>
+          <div class="bar-bg"><div class="od-bar-fill" id="hud-od-bar"></div></div>
+
+          <div class="silk-arts-bar">
+            <button class="art-pill" id="art-bind" title="Channel Silk Bind to Heal Hull Mask (H)">[H] BIND 50</button>
+            <button class="art-pill" id="art-lance" title="Fire Piercing Needle Lance (1)">[1] LANCE 40</button>
+            <button class="art-pill" id="art-nova" title="Stasis Shockwave Nova (2)">[2] NOVA 55</button>
+          </div>
+        </div>
+
+        <div class="hud-card controls-hint">
+          <div><kbd>A</kbd>/<kbd>D</kbd> Steer &nbsp;•&nbsp; <kbd>Space</kbd>/<kbd>W</kbd> Double-Jump &nbsp;•&nbsp; <kbd>S</kbd> Air Pogo-Vault &nbsp;•&nbsp; <kbd>F</kbd>/<kbd>L-Click</kbd> Fire</div>
+          <div><kbd>X</kbd>/<kbd>R-Click</kbd> Perfect Parry &nbsp;•&nbsp; <kbd>H</kbd> Bind Heal &nbsp;•&nbsp; <kbd>1</kbd> Needle Lance &nbsp;•&nbsp; <kbd>2</kbd> Stasis Nova</div>
+          <div><kbd>Shift</kbd> Phase Dash &nbsp;•&nbsp; <kbd>E</kbd> Overdrive &nbsp;•&nbsp; <kbd>R</kbd> Auto-Fire &nbsp;•&nbsp; <kbd>C</kbd> Cam &nbsp;•&nbsp; <kbd>P</kbd> Pause</div>
+        </div>
+      </div>
+
+      <div class="touch-controls">
+        <div class="touch-group">
+          <button class="touch-btn" id="touch-left" aria-label="Steer Left">◀</button>
+          <button class="touch-btn" id="touch-right" aria-label="Steer Right">▶</button>
+          <button class="touch-btn action" id="touch-pogo" aria-label="Pogo Vault">POGO</button>
+        </div>
+        <div class="touch-group">
+          <button class="touch-btn action parry" id="touch-parry" aria-label="Parry">PARRY</button>
+          <button class="touch-btn action fire" id="touch-fire" aria-label="Fire Cannons">FIRE</button>
+          <button class="touch-btn action" id="touch-jump" aria-label="Jump">JUMP</button>
+          <button class="touch-btn action" id="touch-dash" aria-label="Phase Dash">DASH</button>
+          <button class="touch-btn action od" id="touch-od" aria-label="Overdrive">OVER</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start / Hangar / Tech Lab & Crests Overlay -->
+  <div class="screen-overlay visible" id="menu-screen">
+    <div class="modal-card">
+      <div class="brand-tag">Silksong-Tier Precision 3D Combat Engine</div>
+      <h1 class="title-main">NEON DODGE 3D</h1>
+      <p class="subtitle">
+        Master tight <strong>Perfect Parries</strong>, mid-air <strong>Pogo-Vaults</strong>, and <strong>Silk Spool</strong> combat arts against 3-phase telegraphed Dreadnought Bosses with Stagger Breaks.
+      </p>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="play">Launch</button>
+        <button class="tab-btn" data-tab="hangar">Ship Hangar</button>
+        <button class="tab-btn" data-tab="upgrades">Tech Lab</button>
+        <button class="tab-btn" data-tab="guide">Systems</button>
+      </div>
+
+      <div class="tab-pane active" id="pane-play">
+        <div class="credits-bar">
+          <span>Best: <strong id="menu-best">0</strong></span>
+          <span>Bosses Slain: <strong id="menu-bosses">0</strong></span>
+          <span>Crest: <strong id="menu-crest">Hunter</strong></span>
+          <span>Credits: <strong id="menu-credits">0</strong></span>
+        </div>
+        <div class="mode-grid">
+          <button class="mode-btn selected" data-mode="standard">
+            <span class="m-name">Standard</span>
+            <span class="m-desc">Classic escalation</span>
+          </button>
+          <button class="mode-btn" data-mode="hyper">
+            <span class="m-name">Hyperdrift</span>
+            <span class="m-desc">1.35x speed &amp; pts</span>
+          </button>
+          <button class="mode-btn" data-mode="zen">
+            <span class="m-name">Zen Cruise</span>
+            <span class="m-desc">Slower, +shield</span>
+          </button>
+        </div>
+
+        <div class="steelsoul-row" id="btn-steelsoul">
+          <div>
+            <strong style="color:#ff6b4a;">☠ STEEL SOUL MODE</strong> — 1 Hull Mask only, 2.0x Score &amp; Credits, relentless telegraphs
+          </div>
+          <span class="ship-action locked" id="steelsoul-badge">OFF</span>
+        </div>
+
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="dot" style="color:#ffffff;background:#ffffff"></span>
+            <span><strong>Parry (X / R-Click)</strong> — Reflects orbs + Stagger</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="color:#00f0ff;background:#00f0ff"></span>
+            <span><strong>Pogo-Vault (S in air)</strong> — Bounce &amp; reset dash</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="color:#39ff14;background:#39ff14"></span>
+            <span><strong>Bind Heal (H)</strong> — Spend 50 Silk for +1 Mask</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="color:#ffe600;background:#ffe600"></span>
+            <span><strong>Needle Lance (1)</strong> — Pierces armor &amp; staggers</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="pane-hangar">
+        <div class="credits-bar">
+          <span>Active Starfighter: <strong id="hangar-active">Viper MK-I</strong></span>
+          <span>Credits: <strong id="hangar-credits">0</strong></span>
+        </div>
+        <div class="ship-list" id="ship-list"></div>
+      </div>
+
+      <div class="tab-pane" id="pane-upgrades">
+        <div class="credits-bar">
+          <span>Combat Crests &amp; Permanent Tech</span>
+          <span>Credits: <strong id="upgrade-credits">0</strong></span>
+        </div>
+        <div class="crest-grid" id="crest-grid"></div>
+        <div class="upgrade-list" id="upgrade-list"></div>
+      </div>
+
+      <div class="tab-pane" id="pane-guide">
+        <div class="legend-grid">
+          <div class="legend-item">
+            <span class="dot" style="color:#ff2b55;background:#ff2b55"></span>
+            <span><strong>3-Phase Bosses</strong> — Fill Stagger bar for 2.5x Break</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="color:#ff9900;background:#ff9900"></span>
+            <span><strong>Sniper Lasers</strong> — Track lane, then lock &amp; fire</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="color:#ffffff;background:#ffffff"></span>
+            <span><strong>Silk Spool</strong> — Earned only by fighting &amp; parrying</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="color:#ffe600;background:#ffe600"></span>
+            <span><strong>Overdrive (E)</strong> — Triple-cannon God Mode</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="color:#b84dff;background:#b84dff"></span>
+            <span><strong>Stasis Nova (2)</strong> — Vaporizes bullet curtains</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot" style="color:#39ff14;background:#39ff14"></span>
+            <span><strong>Ramps &amp; Rings</strong> — Launch over gauntlets</span>
+          </div>
+        </div>
+      </div>
+
+      <button class="primary-btn" id="btn-start">LAUNCH RUN (ENTER)</button>
+    </div>
+  </div>
+
+  <!-- Pause Overlay -->
+  <div class="screen-overlay" id="pause-screen">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="brand-tag">Flight Deck Paused</div>
+      <h2 class="title-main" style="font-size:32px;">PAUSED</h2>
+      <p class="subtitle">Starfighter telemetry, Silk Spool, and weapon capacitors locked.</p>
+      <button class="primary-btn" id="btn-resume">RESUME (P)</button>
+      <button class="secondary-btn" id="btn-restart-pause">RESTART RUN</button>
+      <button class="secondary-btn" id="btn-quit-menu">MAIN HANGAR</button>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div class="screen-overlay" id="gameover-screen">
+    <div class="modal-card">
+      <div class="brand-tag" style="color:#ff2bd6;border-color:rgba(255,43,214,0.5);">Hull Breached</div>
+      <h2 class="title-main" style="font-size:34px;">GAME OVER</h2>
+      <div class="new-best" id="go-new-best">★ NEW HIGH SCORE ★</div>
+
+      <div class="telemetry-grid">
+        <div class="stat-box">
+          <div class="label">Final Score</div>
+          <div class="val" id="go-score" style="color:#00e5ff;">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Best Score</div>
+          <div class="val" id="go-best">0</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Sector Reached</div>
+          <div class="val" id="go-level">1</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Kills / Shards</div>
+          <div class="val"><span id="go-kills" style="color:#ff6b2b;">0</span> / <span id="go-shards" style="color:#00e5ff;">0</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Parries / Max Combo</div>
+          <div class="val" id="go-graze">0 / x1</div>
+        </div>
+        <div class="stat-box">
+          <div class="label">Credits Earned</div>
+          <div class="val" id="go-credits" style="color:#ffe600;">+0</div>
+        </div>
+      </div>
+
+      <button class="primary-btn" id="btn-retry">PLAY AGAIN (ENTER)</button>
+      <button class="secondary-btn" id="btn-go-hangar">SHIP HANGAR &amp; MODES</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>
